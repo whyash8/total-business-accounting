@@ -2,13 +2,16 @@
 
 ```mermaid
 flowchart LR
-    P0["Phase 0<br/>Design docs<br/>✔ now"] --> P1["Phase 1<br/>The brain"] --> P2["Phase 2<br/>The skin"] --> P3["Phase 3<br/>Ship"]
+    P0["Phase 0<br/>Design docs<br/>✔ done"] --> P1["Phase 1<br/>The brain<br/>built, testing"] --> P2["Phase 2<br/>The skin"] --> P3["Phase 3<br/>Ship"]
 ```
 
-## Phase 0: design (now)
+## Phase 0: design (done)
 - These docs.
 
 ## Phase 1: the brain (make it work)
+
+**Status:** built in `packages/accounting` and tested against a fake Tally. Still to do: a live run with the AI key on real statements and bills, and a test against a real Tally test company.
+
 - Accountant agent and its instructions.
 - The ten accounting skills.
 - Tally connector (check, get ledgers, push one batch, verify).

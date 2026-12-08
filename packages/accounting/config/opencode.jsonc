@@ -1,0 +1,63 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // TBA's default settings. During Phase 1 `bun run dev` points the app at this folder with OPENCODE_CONFIG_DIR.
+  // When shipping, this folder goes in the managed settings folder, which loads last so users cannot override it.
+  "plugins": [
+    {
+      "package": "../",
+      "options": { "tallyUrl": "http://localhost:9000", "batchSize": 25, "pauseMs": 500 }
+    }
+  ],
+
+  // Phase 1 only: the key comes from the TBA_AI_KEY environment variable and is never stored in git.
+  // Before selling, requests go through the TBA gateway instead (see docs/accounting/02-app-skin.md).
+  "model": "anthropic/claude-sonnet-5-5",
+  "providers": {
+    "anthropic": { "settings": { "apiKey": "{env:TBA_AI_KEY}" } }
+  },
+
+  "default_agent": "accountant",
+  "agents": {
+    "build": { "disabled": true },
+    "plan": { "disabled": true },
+    "general": { "disabled": true },
+    "explore": { "disabled": true },
+    "accountant": {
+      "description": "Keeps the books for this folder: reads statements and bills, prepares ledgers and vouchers, and posts them to Tally",
+      "mode": "primary",
+      "system": "{file:./prompts/accountant.md}",
+      // Last matching rule wins: deny everything, then allow only the accounting tools.
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "question", "resource": "*", "effect": "allow" },
+        { "action": "todowrite", "resource": "*", "effect": "allow" },
+        // Writes only inside TBA/; the user's own documents stay untouched.
+        { "action": "edit", "resource": "TBA/*", "effect": "allow" },
+        { "action": "pdf_text", "resource": "*", "effect": "allow" },
+        { "action": "excel_read", "resource": "*", "effect": "allow" },
+        { "action": "tally_check", "resource": "*", "effect": "allow" },
+        { "action": "tally_get_ledgers", "resource": "*", "effect": "allow" },
+        { "action": "tally_verify", "resource": "*", "effect": "allow" },
+        // Posting changes the company's books: the user approves it.
+        { "action": "tally_push", "resource": "*", "effect": "ask" }
+      ]
+    }
+  },
+
+  // Hard locks: no settings file of a user or project can turn these back on.
+  "policies": [
+    { "action": "tool.use", "resource": "shell:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "webfetch:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "websearch:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "generate_image:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "generate_video:*", "effect": "deny" },
+    { "action": "skill.use", "resource": "opencode", "effect": "deny" },
+    { "action": "skill.use", "resource": "report", "effect": "deny" },
+    { "action": "skill.use", "resource": "codemode-agents", "effect": "deny" },
+    { "action": "skill.use", "resource": "browser", "effect": "deny" }
+  ]
+}
