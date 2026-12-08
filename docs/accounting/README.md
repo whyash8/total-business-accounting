@@ -1,6 +1,6 @@
 # Total Business Accounting: design of the accounting layer
 
-> **Status:** design only. There is no code yet.
+> **Status:** Phase 1 (the brain) is built in `packages/accounting`. See [08-roadmap.md](08-roadmap.md).
 > **In one line:** open a folder of bank statements and bills, and the Accountant agent does the accounting: ledgers, vouchers, JVs, Excel reports and Tally entries.
 
 ## What we are building
