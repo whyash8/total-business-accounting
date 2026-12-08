@@ -56,6 +56,8 @@
     { "action": "tool.use", "resource": "generate_image:*", "effect": "deny" },
     { "action": "tool.use", "resource": "generate_video:*", "effect": "deny" },
     { "action": "skill.use", "resource": "opencode", "effect": "deny" },
-    { "action": "skill.use", "resource": "report", "effect": "deny" }
+    { "action": "skill.use", "resource": "report", "effect": "deny" },
+    { "action": "skill.use", "resource": "codemode-agents", "effect": "deny" },
+    { "action": "skill.use", "resource": "browser", "effect": "deny" }
   ]
 }
