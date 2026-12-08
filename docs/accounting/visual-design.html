@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TBA Accounting Layer Design</title>
+<meta name="claude:search" content="A visual design document for an AI accounting desktop app that reads bank statements and bills from a folder and posts ledgers and vouchers to Tally. It shows a route map of the five user steps, a four-layer stack diagram, a mock workspace screen, the agent's skills, safe batch posting rules, the output folder tree and a build roadmap. Like a product spec or system architecture explainer, drawn in a survey-map style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product design document for the founder, read once and shared
+   IDEA a survey map: the user's journey is a magenta route through stations, layers are terrain bands
+   PICTURE the route from "Open folder" to "Tally" across the first screen, stations drawn as map pins
+   COLOUR sea #bfe3ee ground, land #fbfbf2 panels, ink #13242e, contour brown #a8551b, route magenta #d6127e
+   TYPE Overpass 800 for titles, Overpass for text
+   LAYOUT laptop: legend panel top-left over the sea, route full width beneath; phone: title, vertical route, sections stacked */
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#15262f);--ink:light-dark(#13242e,#e6eff1);--soft:light-dark(#4b5e68,#a9bcc4);--brown:light-dark(#a8551b,#d9894f);--mag:light-dark(#d6127e,#ff4fa7);--line:light-dark(#13242e22,#e6eff122);--bg:light-dark(#fbfbf2,#0f1f27)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,36px);text-wrap:balance;margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+ul{margin:0;padding-left:20px}
+li{margin:3px 0}
+code{font-size:14px;background:var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--soft);font-size:17px}
+.hero{background:var(--sea);position:relative;overflow:hidden}
+.contours{position:absolute;inset:0;width:100%;height:100%;color:var(--brown);opacity:.28;pointer-events:none}
+.legend{position:relative;background:var(--land);border:1.5px solid var(--ink);padding:22px 24px;max-width:640px}
+.legend p{margin:12px 0 0}
+.route{list-style:none;padding:0;position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:40px}
+.route::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:6px;background:var(--mag);border-radius:3px}
+.stop{position:relative;text-align:center;margin:0}
+.pin{width:60px;height:60px;margin:0 auto 12px;border-radius:50%;background:var(--land);border:5px solid var(--mag);display:grid;place-items:center;font-weight:800;font-size:22px;color:var(--mag)}
+.stop:last-child .pin{background:var(--mag);color:#fff}
+.card{background:var(--land);border:1.5px solid var(--ink);padding:14px 14px 12px;text-align:left}
+.card b{display:block;font-size:17px;margin-bottom:4px}
+.card span{font-size:14px;color:var(--soft);display:block;line-height:1.4}
+.nav{position:sticky;top:0;z-index:5;background:var(--ink);display:flex;gap:6px 18px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+.nav a{color:var(--bg);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{color:var(--mag);outline:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.stack{display:grid;gap:8px}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1.5px solid var(--ink);background:var(--land)}
+.layer .n{font-weight:800;font-size:15px}
+.layer .w{font-size:14px;color:var(--soft)}
+.tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;border:1.5px solid var(--mag);color:var(--mag)}
+.tag.keep{border-color:var(--soft);color:var(--soft)}
+.layer.eng{background:repeating-linear-gradient(135deg,var(--land) 0 10px,var(--sea) 10px 12px)}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ends div{border:1.5px dashed var(--ink);padding:10px 14px;font-weight:600;font-size:15px;text-align:center}
+.arrow{text-align:center;color:var(--soft);font-size:13px;line-height:1}
+.decide{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px;margin-top:8px}
+.decide div{border-left:5px solid var(--mag);background:var(--land);padding:10px 14px}
+.decide b{display:block}
+.decide span{font-size:14px;color:var(--soft)}
+.sea{background:var(--sea)}
+.mock{border:1.5px solid var(--ink);background:var(--land);font-size:14px;box-shadow:6px 6px 0 var(--ink)}
+.mbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1.5px solid var(--ink);font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.mbody{display:grid;grid-template-columns:200px minmax(0,1fr) 210px;min-height:360px}
+.mcol{padding:12px;border-right:1.5px solid var(--line)}
+.mcol:last-child{border-right:0}
+.mh{font-weight:800;font-size:13px;color:var(--soft);margin-bottom:8px}
+.file{padding:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file.ok::before{content:"✔ ";color:var(--mag)}
+.file.no::before{content:"○ ";color:var(--soft)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.steps span{border:1.5px solid var(--ink);padding:3px 10px;font-weight:700;font-size:13px}
+.steps .on{background:var(--mag);border-color:var(--mag);color:#fff}
+.msg{background:var(--sea);padding:8px 10px;margin-bottom:8px;max-width:95%}
+.msg.q{border-left:4px solid var(--mag)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.opts span{border:1.5px solid var(--ink);padding:2px 8px;font-size:13px;background:var(--land)}
+.input{border:1.5px solid var(--ink);padding:8px 10px;color:var(--soft);margin-top:12px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick span{font-size:12.5px;border:1px solid var(--soft);padding:2px 8px;border-radius:20px;white-space:nowrap}
+.live{display:flex;align-items:center;gap:6px;font-weight:700}
+.live i{width:10px;height:10px;border-radius:50%;background:#14a05a}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:800;border-bottom:1.5px solid var(--ink)}
+td:first-child{white-space:nowrap}
+.scroll{overflow-x:auto}
+.rules{counter-reset:r;list-style:none;padding:0;display:grid;gap:8px}
+.rules li{counter-increment:r;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;margin:0}
+.rules li::before{content:counter(r);width:30px;height:30px;border-radius:50%;background:var(--mag);color:#fff;font-weight:800;display:grid;place-items:center}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 18px}
+.flow span{background:var(--land);border:1.5px solid var(--ink);padding:6px 10px;font-weight:700;font-size:14px}
+.flow i{color:var(--mag);font-style:normal;font-weight:800}
+.prog{background:var(--land);border:1.5px solid var(--ink);padding:16px;display:grid;gap:12px}
+.prow{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.track{height:14px;background:var(--line)}
+.fill{height:100%;background:var(--mag)}
+.prow b{white-space:nowrap;font-variant-numeric:tabular-nums}
+pre.tree{background:var(--land);border:1.5px solid var(--ink);padding:16px;font-size:14px;line-height:1.6;margin:0;overflow-x:auto}
+.tree em{color:var(--mag);font-style:normal}
+.tree small{color:var(--soft);font-size:13px}
+.gw{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gw span{border:1.5px solid var(--ink);background:var(--land);padding:8px 12px;font-weight:700;font-size:14px}
+.gw .k{border-color:var(--mag);color:var(--mag)}
+.gw i{font-style:normal;font-size:13px;color:var(--soft)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:10px}
+.ph{padding:16px;border:1.5px solid var(--ink);margin-left:-1.5px;background:var(--land)}
+.ph:first-child{margin-left:0;background:var(--mag);color:#fff;border-color:var(--mag)}
+.ph:first-child span{color:#fff}
+.ph b{display:block;font-size:18px}
+.ph span{font-size:14px;color:var(--soft);display:block;margin-top:6px}
+details{border-top:1.5px solid var(--ink);padding-top:12px}
+summary{cursor:pointer;font-weight:800;font-size:18px;padding:6px 0}
+summary:focus-visible{outline:2px solid var(--mag);outline-offset:3px}
+.foot{font-size:13px;color:var(--soft);padding-block:20px}
+.chip{display:inline-block;font-size:13px;border:1px solid var(--soft);padding:1px 8px;margin:2px 2px 0 0;border-radius:20px}
+@media(max-width:900px){.mbody{grid-template-columns:150px minmax(0,1fr)}.mcol.r{display:none}}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}.phases{grid-template-columns:repeat(2,minmax(0,1fr))}.ph{margin:0 0 -1.5px -1.5px}}
+@media(max-width:600px){
+.route{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:28px}
+.route::before{left:27px;right:auto;top:30px;bottom:30px;width:6px;height:auto}
+.stop{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center;text-align:left}
+.pin{margin:0}
+.layer{grid-template-columns:minmax(0,1fr) auto}.layer .w{grid-column:1/-1;grid-row:2}
+.mbody{grid-template-columns:minmax(0,1fr)}.mcol.l{display:none}
+.prow{grid-template-columns:64px minmax(0,1fr) auto}
+table{font-size:13px}th,td{padding:6px 4px}
+}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <svg class="contours" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M820 40c140 10 300 70 330 170s-90 190-240 200-290-60-300-170 70-210 210-200z"/>
+      <path d="M840 90c110 8 230 55 250 130s-70 140-185 148-220-45-228-128 53-158 163-150z"/>
+      <path d="M860 140c75 5 160 38 172 90s-48 98-126 102-150-30-156-88 36-109 110-104z"/>
+      <path d="M880 190c40 3 85 20 92 48s-25 52-67 54-80-16-83-47 19-58 58-55z"/>
+      <path d="M-40 470c120-60 300-40 380 20s60 140-60 160-330-20-360-80 0-80 40-100z"/>
+      <path d="M0 500c90-40 220-26 280 14s44 98-44 112-240-14-262-56 0-52 26-70z"/>
+    </g>
+  </svg>
+  <div class="wrap">
+    <div class="legend">
+      <h1>Total Business Accounting: the accounting layer</h1>
+      <p class="lede">Open a folder of bank statements and bills. The Accountant agent reads every PDF and makes ledgers, vouchers and JVs. You check them in Excel, and it posts them to Tally in small, safe batches.</p>
+      <p>We keep the OpenCode engine as it is and hide it. We build only three things on top: the app skin, the accounting brain, and the accounting tools.</p>
+    </div>
+    <ol class="route" aria-label="The five steps the user follows">
+      <li class="stop"><div class="pin">1</div><div class="card"><b>Open folder</b><span>Pick the folder with statements and bills. There is no key and no login.</span></div></li>
+      <li class="stop"><div class="pin">2</div><div class="card"><b>Connect Tally</b><span>Open the company in Tally. TBA turns green and shows its name.</span></div></li>
+      <li class="stop"><div class="pin">3</div><div class="card"><b>Scan</b><span>It reads every PDF: “12 statements, 340 bills found”.</span></div></li>
+      <li class="stop"><div class="pin">4</div><div class="card"><b>Review</b><span>Draft Excel files, doubtful rows in yellow. Answer and approve.</span></div></li>
+      <li class="stop"><div class="pin">5</div><div class="card"><b>Send to Tally</b><span>Ledgers first, then vouchers in batches of 25, then totals checked.</span></div></li>
+    </ol>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#layers">Layers</a><a href="#screen">Screen</a><a href="#brain">Brain</a><a href="#tools">Tools</a><a href="#tally">Tally safety</a><a href="#folder">Folder</a><a href="#key">AI key</a><a href="#roadmap">Roadmap</a><a href="#build">Build map</a>
+</nav>
+
+<section class="band" id="layers">
+  <div class="wrap two">
+    <div>
+      <h2>We build three thin layers; the engine stays untouched</h2>
+      <p>OpenCode already runs an agent well: it plans, uses tools, remembers the task and calls the AI model. We do not rewrite any of that. We rename it, hide it, and put accounting on top.</p>
+      <h3 style="margin-top:22px">Decisions already made</h3>
+      <div class="decide">
+        <div><b>One folder = one job</b><span>No client list. Open a folder and start.</span></div>
+        <div><b>Our AI key, hidden</b><span>The user never enters a key or picks a model.</span></div>
+        <div><b>Review, then push</b><span>Excel drafts are approved before anything reaches Tally.</span></div>
+        <div><b>India and Tally</b><span>GST, TDS and Tally voucher types are built in.</span></div>
+      </div>
+    </div>
+    <div class="stack" role="img" aria-label="Four layers: app skin, accounting brain and accounting tools are built by us; the OpenCode engine is kept and hidden. It talks to the AI model and Tally.">
+      <div class="layer"><span class="n">1 · App skin</span><span class="w">TBA name and logo, Open folder, steps, approve, reports</span><span class="tag">we build</span></div>
+      <div class="layer"><span class="n">2 · Accounting brain</span><span class="w">Accountant agent, 10 accounting skills, safety rules</span><span class="tag">we build</span></div>
+      <div class="layer"><span class="n">3 · Accounting tools</span><span class="w">PDF reader, Excel maker, Tally connector</span><span class="tag">we build</span></div>
+      <div class="layer eng"><span class="n">4 · Engine</span><span class="w">OpenCode agent loop, tasks, memory, model calls</span><span class="tag keep">kept, hidden</span></div>
+      <div class="arrow">▼ calls ▼</div>
+      <div class="ends"><div>AI model<br><small>through our key</small></div><div>Tally on this PC<br><small>port 9000</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="screen">
+  <div class="wrap">
+    <h2>What the user sees: one workspace, three columns</h2>
+    <p>Documents on the left, the Accountant in the middle, Tally and the output files on the right. Quick buttons send ready-made requests, so nobody has to know what to type.</p>
+    <div class="mock" role="img" aria-label="Mock-up of the TBA workspace screen">
+      <div class="mbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;Total Business Accounting · ABC Traders FY 25-26</div>
+      <div class="mbody">
+        <div class="mcol l">
+          <div class="mh">Documents · 437</div>
+          <div class="file ok">HDFC Apr-25.pdf</div><div class="file ok">HDFC May-25.pdf</div><div class="file ok">SBI Apr-25.pdf</div><div class="file ok">Bill-0001.pdf</div><div class="file ok">Bill-0002.pdf</div><div class="file no">Bill-0003.pdf</div><div class="file no">Bill-0004.pdf</div><div class="file no">Sales-0001.pdf</div>
+        </div>
+        <div class="mcol">
+          <div class="steps"><span>✔ Scan</span><span class="on">Review</span><span>Push</span></div>
+          <div class="msg">Found 12 bank statements (HDFC, SBI), 340 purchase bills and 85 sales bills. Drafts are ready in <b>Vouchers.xlsx</b>: 510 vouchers, 14 marked yellow.</div>
+          <div class="msg q">Who is “RAJ TRADERS UPI”? It appears 9 times.<div class="opts"><span>Supplier</span><span>Customer</span><span>Staff</span><span>Other…</span></div></div>
+          <div class="input">Type your request, e.g. “Do bank reconciliation for HDFC for April”</div>
+          <div class="quick"><span>Scan documents</span><span>Create ledgers</span><span>Create vouchers</span><span>Bank reconciliation</span><span>GST summary</span><span>Push to Tally</span><span>Make reports</span></div>
+        </div>
+        <div class="mcol r">
+          <div class="mh">Tally</div>
+          <div class="live"><i></i>Connected</div>
+          <div style="font-size:13px;color:var(--soft);margin-bottom:14px">ABC Traders · 2025-26</div>
+          <div class="mh">Output files</div>
+          <div class="file">Ledgers.xlsx</div><div class="file">Vouchers.xlsx</div><div class="file">Push-Log.xlsx</div><div class="file">BRS-HDFC.xlsx</div>
+        </div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:28px">
+      <div><h3>Hidden or removed</h3><ul><li>Code view, terminal, git, diff review, file editor</li><li>Model and provider settings; one model is picked for the user</li><li>Plugin marketplace, upsells, easter-egg games</li><li>Every “OpenCode” word, logo, window title, folder and installer name</li></ul></div>
+      <div><h3>Renamed</h3><div class="scroll"><table><thead><tr><th>Engine word</th><th>User sees</th></tr></thead><tbody><tr><td>Session</td><td>Task</td></tr><tr><td>Project</td><td>Folder</td></tr><tr><td>Agent</td><td>Accountant</td></tr></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="brain">
+  <div class="wrap two">
+    <div>
+      <h2>The brain: one Accountant agent with strict rules</h2>
+      <p>The coding agents are switched off. The Accountant is the only agent the user ever talks to.</p>
+      <ul>
+        <li>An accountant for Indian businesses that use Tally.</li>
+        <li><b>Only accounting.</b> It politely refuses anything else.</li>
+        <li><b>Never invents</b> a number, date or party. If unsure, it marks the entry and asks.</li>
+        <li>Every voucher balances: debit = credit.</li>
+        <li>Never pushes to Tally without approval.</li>
+        <li>Every entry records which PDF and page it came from.</li>
+      </ul>
+      <h3 style="margin-top:20px">Locked by settings, not only by the prompt</h3>
+      <p>No shell commands, no web browsing, no writing outside the opened folder. Original PDFs are never changed.</p>
+      <h3>How it works through a folder</h3>
+      <div class="flow"><span>Read</span><i>→</i><span>Extract</span><i>→</i><span>Classify</span><i>→</i><span>Map to ledgers</span><i>→</i><span>Build vouchers</span><i>→</i><span>Review Excel</span><i>→</i><span>Approve</span><i>→</i><span>Push</span><i>→</i><span>Verify</span><i>→</i><span>Reports</span></div>
+    </div>
+    <div>
+      <h3>Ten skills it loads when needed</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Skill</th><th>What it teaches</th></tr></thead>
+        <tbody>
+          <tr><td>Read bank statement</td><td>Date, narration, debit, credit, balance; running balance must tally</td></tr>
+          <tr><td>Read invoice</td><td>Party, GSTIN, invoice no., items, taxable value, CGST/SGST/IGST</td></tr>
+          <tr><td>Classify</td><td>Sales, purchase, expense, receipt, payment, contra or JV from narration (UPI, NEFT, CHQ)</td></tr>
+          <tr><td>Create ledgers</td><td>Correct Tally group; reuse ledgers already in Tally</td></tr>
+          <tr><td>Create vouchers</td><td>Payment, Receipt, Contra, Journal, Sales, Purchase</td></tr>
+          <tr><td>GST and TDS</td><td>State-wise split, RCM, TDS sections and rates</td></tr>
+          <tr><td>Bank reconciliation</td><td>Match bank with books, list what is unmatched</td></tr>
+          <tr><td>Excel reports</td><td>Review sheet, ledger list, vouchers, BRS, GST summary</td></tr>
+          <tr><td>Tally safe posting</td><td>The batch rules below</td></tr>
+          <tr><td>Folder memory</td><td>Remembers answers so it never asks twice</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="tools">
+  <div class="wrap two">
+    <div>
+      <h2>The tools: the agent's hands</h2>
+      <p>Skills say <b>how</b> to do the work; tools <b>do</b> it.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>PDF reader</td><td>Exists already. We add text extraction for big or scanned statements, so 100 pages never go to the AI at once.</td></tr>
+          <tr><td>Excel maker</td><td>New. Writes the review sheets and reports as .xlsx files.</td></tr>
+          <tr><td>Tally connector</td><td>New. Four small tools, listed on the right.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Tally connector</h3>
+      <div class="stack">
+        <div class="layer"><span class="n">tally_check</span><span class="w">Is Tally open? Which company is loaded?</span><span class="tag keep">read</span></div>
+        <div class="layer"><span class="n">tally_get_ledgers</span><span class="w">Which ledgers already exist, so none are duplicated</span><span class="tag keep">read</span></div>
+        <div class="layer"><span class="n">tally_push</span><span class="w">Send one batch and read Tally's reply</span><span class="tag">asks first</span></div>
+        <div class="layer"><span class="n">tally_verify</span><span class="w">Do Tally's totals match ours?</span><span class="tag keep">read</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tally">
+  <div class="wrap two">
+    <div>
+      <h2>Tally never hangs: small batches, a log, and resume</h2>
+      <p>Sending thousands of entries in one go makes Tally slow or makes it hang. These eight rules prevent that.</p>
+      <ol class="rules">
+        <li><span><b>Check first.</b> Tally is open, the right company is loaded, and the port answers.</span></li>
+        <li><span><b>Masters before vouchers.</b> All ledgers go in first.</span></li>
+        <li><span><b>Small batches.</b> 25 vouchers per batch by default, never one huge file.</span></li>
+        <li><span><b>Wait and read the reply</b> after every batch, with a short pause.</span></li>
+        <li><span><b>Push log.</b> Each batch is logged as sent, OK or failed. A stopped push resumes from the last good batch. Our own reference on every voucher means nothing is posted twice.</span></li>
+        <li><span><b>Retry only failed entries</b>, with Tally's reason in plain words.</span></li>
+        <li><span><b>Final check.</b> Our total for each voucher type equals Tally's.</span></li>
+        <li><span><b>Fallback.</b> If live push keeps failing, save the XML files for a manual import.</span></li>
+      </ol>
+    </div>
+    <div>
+      <h3>What the user sees while it pushes</h3>
+      <div class="prog" role="img" aria-label="Progress example: ledgers 48 of 48 done, vouchers 200 of 510, batch 8 of 21">
+        <div class="prow"><span>Ledgers</span><div class="track"><div class="fill" style="width:100%"></div></div><b>48 / 48 ✔</b></div>
+        <div class="prow"><span>Vouchers</span><div class="track"><div class="fill" style="width:39%"></div></div><b>200 / 510</b></div>
+        <div style="font-size:14px;color:var(--soft)">Batch 8 of 21 · 0 failed · pausing 2 s before the next batch</div>
+      </div>
+      <h3 style="margin-top:22px">The batch loop</h3>
+      <div class="flow"><span>Check Tally</span><i>→</i><span>Ledgers</span><i>→</i><span>Batch of 25</span><i>→</i><span>Read reply + log</span><i>↺</i><span>Next batch</span><i>→</i><span>Totals match</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="folder">
+  <div class="wrap two">
+    <div>
+      <h2>Everything TBA makes goes into one TBA subfolder</h2>
+      <p>The user's own PDFs are never changed, moved or deleted. The numbered folders follow the work order, so progress is visible at a glance.</p>
+      <ul>
+        <li>Extracted data is saved, so a PDF is read only once.</li>
+        <li><code>memory.md</code> keeps the user's answers for the next task.</li>
+        <li>The push log makes resume and “never post twice” possible.</li>
+        <li>Deleting <code>TBA/</code> starts the work again from scratch.</li>
+      </ul>
+    </div>
+<pre class="tree">Your Folder/
+├── HDFC Apr-25.pdf        <small>← your files, untouched</small>
+├── Bill-0001.pdf
+├── …
+└── <em>TBA/</em>
+    ├── 1-Extracted/       <small>← data read from each PDF</small>
+    ├── 2-Review/          <small>← Ledgers.xlsx, Vouchers.xlsx</small>
+    ├── 3-Tally/           <small>← batch XML + Push-Log.xlsx</small>
+    ├── 4-Reports/         <small>← BRS, GST summary, ledgers</small>
+    └── memory.md          <small>← answers remembered</small></pre>
+  </div>
+</section>
+
+<section class="band" id="key">
+  <div class="wrap">
+    <h2>The AI key is ours, and the user never sees it</h2>
+    <p><b>Phase 1, testing only:</b> our key sits in the shipped default settings. <b>Before selling:</b> anyone could copy a key out of the installer, so the app calls a small TBA gateway of ours. The gateway holds the real key, checks the licence and counts usage for billing. It is the only piece that runs outside the user's PC.</p>
+    <div class="gw" role="img" aria-label="TBA app sends licence and request to the TBA gateway, which holds the real key and calls the AI model">
+      <span>TBA app on the user's PC</span><i>licence + request →</i><span class="k">TBA gateway · holds the key</span><i>→</i><span>AI model</span>
+    </div>
+  </div>
+</section>
+
+<section class="band sea" id="roadmap">
+  <div class="wrap">
+    <h2>Build order: make it work, make it simple, make it sellable</h2>
+    <div class="phases">
+      <div class="ph"><b>0 · Design</b><span>These docs. Done now.</span></div>
+      <div class="ph"><b>1 · The brain</b><span>Agent, 10 skills, Tally connector, Excel maker. Tested on real PDFs and a test Tally company.</span></div>
+      <div class="ph"><b>2 · The skin</b><span>New name and logo, coding screens hidden, Open folder start, quick buttons, Connect Tally.</span></div>
+      <div class="ph"><b>3 · Ship</b><span>TBA gateway, Windows installer, auto-update, first customers.</span></div>
+    </div>
+    <p style="margin-top:16px"><b>Phase 1 is done when</b> a folder of PDFs becomes correct entries in Tally without hanging, and a stopped push resumes without duplicates. <b>Phase 2 is done when</b> a non-technical user finishes all five steps unaided and never sees the word “OpenCode”.</p>
+  </div>
+</section>
+
+<section class="band" id="build">
+  <div class="wrap">
+    <details>
+      <summary>Build map: where each piece lives in the repo</summary>
+      <div class="scroll"><table>
+        <thead><tr><th>Piece</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Name, app ID, installer</td><td><code>packages/desktop/src/main/identity.ts</code> <code>packages/desktop/electron-builder.config.ts</code></td></tr>
+          <tr><td>Icons and logos</td><td><code>packages/desktop/resources/icons/</code> <code>packages/identity/</code> <code>packages/app/src/new-session/wordmark.tsx</code></td></tr>
+          <tr><td>On-screen words</td><td><code>packages/app/src/runtime/i18n/en.ts</code></td></tr>
+          <tr><td>Data folder name</td><td><code>packages/util/src/global.ts</code></td></tr>
+          <tr><td>First-run setup</td><td><code>packages/desktop/src/main/lifecycle/onboarding.ts</code></td></tr>
+          <tr><td>Folder picker</td><td><code>packages/app/src/workspaces/selection/picker.tsx</code></td></tr>
+          <tr><td>Hide key and model screens</td><td><code>packages/app/src/providers/connect/</code> <code>packages/app/src/settings/</code></td></tr>
+          <tr><td>Accountant agent</td><td><code>packages/core/src/plugin/agent.ts</code></td></tr>
+          <tr><td>Skills</td><td>bundled <code>skills/</code> folder, loaded by <code>packages/core/src/config/plugin/skill.ts</code></td></tr>
+          <tr><td>Tally and Excel tools</td><td>one plugin, see <code>packages/plugin/src/README.md</code></td></tr>
+          <tr><td>Tool lock-down</td><td><code>permissions</code>, see <code>packages/schema/src/permission.ts</code></td></tr>
+          <tr><td>Shipped defaults</td><td>managed config folder, see <code>packages/core/src/config/discovery.ts</code></td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <p class="foot">Design only, with no code yet. The names, counts and screen contents shown are examples. The full text is in docs/accounting/ in the repo.</p>
+  </div>
+</section>
+
+</body>
+</html>
