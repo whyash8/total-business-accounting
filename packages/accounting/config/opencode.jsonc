@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // This folder is TBA's default settings. During Phase 1 `bun run dev` points the app at it with
+  // OPENCODE_CONFIG_DIR; when shipping, it goes in the managed settings folder so users cannot override it.
+  "plugins": ["../"]
+}
