@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import { excelTools } from "./excel.js"
+import { pdfTools } from "./pdf.js"
 import { tallyTools } from "./tally/tools.js"
 
 export default Plugin.define({
@@ -13,7 +14,7 @@ export default Plugin.define({
       timeoutMs: setting(ctx.options.timeoutMs, 120_000),
     }
     await ctx.tool.transform((editor) => {
-      for (const tool of [...excelTools(host), ...tallyTools(host, settings)]) editor.add(tool)
+      for (const tool of [...pdfTools(host), ...excelTools(host), ...tallyTools(host, settings)]) editor.add(tool)
     })
   },
 })
