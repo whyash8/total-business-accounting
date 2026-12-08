@@ -27,6 +27,7 @@
     "effect": "catalog:"
   },
   "dependencies": {
-    "exceljs": "4.4.0"
+    "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1"
   }
 }
